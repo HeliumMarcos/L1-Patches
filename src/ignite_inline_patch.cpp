@@ -1,21 +1,9 @@
-// ignite_inline_patch.cpp — see ignite_inline_patch.h.
-//
-// ELF32 / ARM (Thumb). Finds libignite's load bias via dl_iterate_phdr, then
-// overwrites the entry of the chapteringAdBreak parser (FUN_00dd00c0, ELF vaddr
-// 0xDC00C0) with a 6-byte Thumb stub that forces the parsed flag to false:
-//
-//     movs r1, #0        ; 2100   r1 = 0
-//     strb r1, [r0]      ; 7001   *out = 0   (out == r0 on entry)
-//     bx   lr            ; 4770   return r0 (out pointer preserved -> ABI intact)
-//
-// The parser's ABI is repl(out_ptr /*r0*/, opts /*r1*/) -> out_ptr; the single
-// caller (FUN_00841374) uses the returned pointer as the flag byte address, so
-// preserving r0 is required. The original's internal parse object is entirely
-// stack-local, so skipping it has no external side effect. Because false is the
-// value a normal (non-ad) play-from-utc already carries, forcing it universally
-// strips only the mid-roll insertion and leaves ordinary playback/seek untouched.
+// Derived from the GPLv3 Prime Video hook in ajstrick81/morphe-androidtv-patches v1.64.0.
+// The upstream locator identifies the mid-roll parser in the loaded ELF on both ABIs.
 
 #include "ignite_inline_patch.h"
+
+#include "adbreak_locate.h"
 
 #include <android/log.h>
 #include <cstdint>
@@ -24,104 +12,120 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-#define TAG "PVNativeHook"
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
-#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
-
 namespace pvinline {
 namespace {
 
-constexpr const char* kIgnite = "libignite.so";
+constexpr char kTag[] = "PVNativeHook";
 
-// FUN_00dd00c0 (chapteringAdBreak parser) — ELF vaddr:
-//   6.24.7  v7a (v16.0.0.332): 0x00dc00c0
-//   6.24.13 v7a (v16.0.1.93) : 0x00dc6450
-constexpr uintptr_t kParserVaddrs[] = {0x00dc6450, 0x00dc00c0};
+#if defined(__arm__) || defined(__aarch64__)
+#if defined(__arm__)
+constexpr auto kArch = pvlocate::Arch::Thumb;
+constexpr uint8_t kStub[] = {0x00, 0x21, 0x01, 0x70, 0x70, 0x47};
+#else
+constexpr auto kArch = pvlocate::Arch::A64;
+constexpr uint8_t kStub[] = {0x1f, 0x00, 0x00, 0x39, 0xc0, 0x03, 0x5f, 0xd6};
+#endif
 
-// Prologue guard: the real function starts with `push {r4-r7,lr}; add r7,sp,#12`.
-// If this doesn't match at runtime, the offset drifted (new app version) — skip.
-constexpr uint8_t kExpectPrologue[6] = {0xf0, 0xb5, 0x03, 0xaf, 0x4d, 0xf8};
-
-// Replacement: movs r1,#0 / strb r1,[r0] / bx lr  (little-endian Thumb).
-constexpr uint8_t kStub[6] = {0x00, 0x21, 0x01, 0x70, 0x70, 0x47};
-
-struct Ctx {
-    uintptr_t bias;
+struct LoadedLibrary {
     bool found;
+    pvlocate::Seg segments[8];
+    size_t count;
 };
 
-int iter_cb(struct dl_phdr_info* info, size_t /*size*/, void* data) {
-    auto* ctx = static_cast<Ctx*>(data);
-    if (info->dlpi_name == nullptr) return 0;
-    if (strstr(info->dlpi_name, kIgnite) == nullptr) return 0;
-    ctx->bias = static_cast<uintptr_t>(info->dlpi_addr);
-    ctx->found = true;
-    return 1;  // stop
+int collect_segments(dl_phdr_info* info, size_t, void* data) {
+    if (!info->dlpi_name) return 0;
+    const char* slash = std::strrchr(info->dlpi_name, '/');
+    const char* name = slash ? slash + 1 : info->dlpi_name;
+    if (std::strcmp(name, "libignite.so") != 0) return 0;
+
+    auto& library = *static_cast<LoadedLibrary*>(data);
+    library.found = true;
+    for (int i = 0; i < info->dlpi_phnum && library.count < 8; ++i) {
+        const auto& header = info->dlpi_phdr[i];
+        if (header.p_type != PT_LOAD || !(header.p_flags & PF_R) || !header.p_filesz) continue;
+
+        // Restrict scans to the file-backed bytes of readable segments.
+        library.segments[library.count++] = {
+            static_cast<uint64_t>(header.p_vaddr),
+            reinterpret_cast<const uint8_t*>(info->dlpi_addr + header.p_vaddr),
+            static_cast<size_t>(header.p_filesz),
+            (header.p_flags & PF_X) != 0,
+        };
+    }
+    return 1;
 }
 
-// Make [addr, addr+len) writable+executable, run fn, restore RX, flush icache.
-bool patch_bytes(uintptr_t addr, const uint8_t* bytes, size_t len) {
-    const uintptr_t pagesize = (uintptr_t)sysconf(_SC_PAGESIZE);
-    const uintptr_t first = addr & ~(pagesize - 1);
-    const uintptr_t last = (addr + len - 1) & ~(pagesize - 1);
-    const size_t span = (last - first) + pagesize;  // 1 or 2 pages
-    if (mprotect((void*)first, span, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
-        LOGE("inline: mprotect RWX failed @%p", (void*)addr);
+const uint8_t* executable_target(const LoadedLibrary& library, uint64_t address) {
+    for (size_t i = 0; i < library.count; ++i) {
+        const auto& segment = library.segments[i];
+        if (!segment.exec || address < segment.vaddr || segment.size < sizeof(kStub)) continue;
+        const auto offset = address - segment.vaddr;
+        if (offset <= segment.size - sizeof(kStub)) return segment.data + offset;
+    }
+    return nullptr;
+}
+
+bool write_stub(const uint8_t* target) {
+    const long page_size = sysconf(_SC_PAGESIZE);
+    if (page_size <= 0) {
+        __android_log_print(ANDROID_LOG_ERROR, kTag, "inline: page size unavailable");
         return false;
     }
-    memcpy((void*)addr, bytes, len);
-    __builtin___clear_cache((char*)addr, (char*)(addr + len));
-    // Restore R+X (best effort; the write is already complete either way).
-    mprotect((void*)first, span, PROT_READ | PROT_EXEC);
+
+    const auto address = reinterpret_cast<uintptr_t>(target);
+    const auto first = address - address % page_size;
+    const auto end = address + sizeof(kStub) - 1;
+    const auto span = end - end % page_size - first + page_size;
+    auto* page = reinterpret_cast<void*>(first);
+    if (mprotect(page, span, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+        __android_log_print(ANDROID_LOG_ERROR, kTag, "inline: could not make code writable");
+        return false;
+    }
+
+    auto* bytes = reinterpret_cast<char*>(address);
+    std::memcpy(bytes, kStub, sizeof(kStub));
+    __builtin___clear_cache(bytes, bytes + sizeof(kStub));
+
+    if (mprotect(page, span, PROT_READ | PROT_EXEC) != 0) {
+        __android_log_print(ANDROID_LOG_ERROR, kTag, "inline: could not restore code permissions");
+        return false;
+    }
     return true;
 }
+
+// apply_adbreak_patch() is called by the native hook worker. Retry only until
+// libignite is loaded. A missing or ambiguous parser is final for that process.
+enum class State { Waiting, Applied, Skipped };
+State state = State::Waiting;
+#endif
 
 }  // namespace
 
 bool apply_adbreak_patch() {
-#if !defined(__arm__)
-    // ARM32-Thumb ONLY. kParserVaddr and both byte patterns were measured on the
-    // armeabi-v7a slice of 6.24.7; on arm64 that offset means nothing. Reading
-    // bias+0xdc00c0 there could land outside any mapping and crash the app, and
-    // the prologue guard cannot help because the guard itself does the read. So
-    // refuse before touching memory. Finding the equivalent arm64 parser offset
-    // is separate work; until then a 64-bit install keeps its mid-roll ads.
-    LOGW("inline: adbreak patch is armeabi-v7a only — skipped on this ABI");
-    return false;
-#else
-    Ctx ctx{0, false};
-    dl_iterate_phdr(iter_cb, &ctx);
-    if (!ctx.found) {
-        LOGW("inline: libignite not mapped yet — adbreak patch deferred");
+#if defined(__arm__) || defined(__aarch64__)
+    if (state != State::Waiting) return state == State::Applied;
+
+    LoadedLibrary library{};
+    dl_iterate_phdr(collect_segments, &library);
+    if (!library.found) return false;
+
+    state = State::Skipped;
+    const auto result = pvlocate::find_adbreak_parser(library.segments, library.count, kArch);
+    const auto* target = result.parser ? executable_target(library, result.parser) : nullptr;
+    if (!target) {
+        __android_log_print(ANDROID_LOG_WARN, kTag,
+                            "inline: parser skipped (strings=%d refs=%d candidates=%d)",
+                            result.strings, result.refs, result.candidates);
         return false;
     }
+    if (!write_stub(target)) return false;
 
-    for (uintptr_t vaddr : kParserVaddrs) {
-        const uintptr_t target = ctx.bias + vaddr;
-
-        // Idempotency: if our stub is already there, don't re-patch.
-        if (memcmp((const void*)target, kStub, sizeof(kStub)) == 0) {
-            LOGI("inline: adbreak patch already applied @%p (+0x%x)", (void*)target, (unsigned)vaddr);
-            return true;
-        }
-
-        // Version guard — verify the parser prologue before writing.
-        if (memcmp((const void*)target, kExpectPrologue, sizeof(kExpectPrologue)) == 0) {
-            if (!patch_bytes(target, kStub, sizeof(kStub))) return false;
-            LOGI("inline: chapteringAdBreak parser neutralized @%p (bias=%p +0x%x) — mid-roll flag forced false",
-                 (void*)target, (void*)ctx.bias, (unsigned)vaddr);
-            return true;
-        }
-    }
-
-    const uintptr_t first_target = ctx.bias + kParserVaddrs[0];
-    const uint8_t* g = (const uint8_t*)first_target;
-    LOGE("inline: prologue mismatch @%p (got %02x %02x %02x %02x %02x %02x) — "
-         "version drift, skipping adbreak patch", (void*)first_target,
-         g[0], g[1], g[2], g[3], g[4], g[5]);
+    state = State::Applied;
+    __android_log_print(ANDROID_LOG_INFO, kTag, "inline: chapteringAdBreak parser located and patched");
+    return true;
+#else
     return false;
-#endif  // __arm__
+#endif
 }
 
 }  // namespace pvinline

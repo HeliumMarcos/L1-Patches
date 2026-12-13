@@ -1,72 +1,266 @@
-[
-  {
-    "name": "Bundle native ad-strip hook",
-    "description": "Empacota a biblioteca nativa libpvhook.so (com correção chapteringAdBreak 0x00dc6450 para Prime Video 6.24.13).",
-    "use": true,
-    "compatiblePackages": {
-      "com.amazon.amazonvideo.livingroom": [
-        "6.24.13+v16.0.1.93-allAbis"
-      ]
-    }
+{
+  "version": "v1.62.0",
+  "appNames": {
+    "com.amazon.amazonvideo.livingroom": "Prime Video"
   },
-  {
-    "name": "Clone Prime Video",
-    "description": "Renomeia o pacote para <original>.mod para instalação lado a lado com o Prime Video oficial/sistema.",
-    "use": false,
-    "compatiblePackages": {
-      "com.amazon.amazonvideo.livingroom": [
-        "6.24.13+v16.0.1.93-allAbis"
-      ]
+  "patches": [
+    {
+      "name": "Bundle native ad-strip hook",
+      "description": "Packages libpvhook.so into the APK's native lib dir for the in-process ad strip (libignite memcpy/memmove GOT/PLT import hook).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.13+v16.0.1.93-allAbis",
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": null,
+          "appIconColor": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "experimental": false
+            },
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clone Prime Video",
+      "description": "Renames the package to <original>.mod (and its provider authorities / custom permissions) so the patched app installs side-by-side with a non-removable system Prime Video. Opt-in.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.13+v16.0.1.93-allAbis",
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": null,
+          "appIconColor": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "experimental": false
+            },
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable auto-updates",
+      "description": "Prevents Google Play Store from automatically replacing the patched APK with the official unpatched version.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.13+v16.0.1.93-allAbis",
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": null,
+          "appIconColor": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "experimental": false
+            },
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force highest quality",
+      "description": "Reports all queried codecs and resolutions as supported. Experimental: playback can stutter or fail when the device cannot decode the selected stream.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.13+v16.0.1.93-allAbis",
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": null,
+          "appIconColor": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "experimental": false
+            },
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Load native ad-strip hook",
+      "description": "Loads libpvhook.so at startup to strip ads in-process: blanks Remote (ad) items in the PRS intraTitlePlaylist and empties getVideoAds ad responses (libignite memcpy/memmove GOT/PLT import hook).",
+      "use": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.13+v16.0.1.93-allAbis",
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": null,
+          "appIconColor": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "experimental": false
+            },
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Prime Video extension",
+      "description": "Integrates the Prime Video ATV extension for ad group skipping.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.13+v16.0.1.93-allAbis",
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": null,
+          "appIconColor": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "experimental": false
+            },
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Prime Video live commercial-break slate",
+      "description": "Covers LIVE sports commercial breaks (stitched into the stream, so they can't be removed) with a full-screen \"We'll Be Right Back\" slate and mutes the player until the game returns. Breaks are detected from the switch from 60 to 30 fps that the ads use. Press the D-pad on the slate to pick a style: the Prime Video slate, live scores (fetched from ESPN's public scoreboard), or blank. VOD is not affected. Experimental; turn off at runtime with a `slate_off` marker file.",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": null,
+          "appIconColor": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ads",
+      "description": "Multi-layer ad suppression targeting the SSAI schedule, impression reporting, and the Volley network chokepoint.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.13+v16.0.1.93-allAbis",
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": null,
+          "appIconColor": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "experimental": false
+            },
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": []
     }
-  },
-  {
-    "name": "Disable auto-updates",
-    "description": "Impede que a Google Play Store substitua automaticamente o APK modificado pelo oficial.",
-    "use": true,
-    "compatiblePackages": {
-      "com.amazon.amazonvideo.livingroom": [
-        "6.24.13+v16.0.1.93-allAbis"
-      ]
-    }
-  },
-  {
-    "name": "Load native ad-strip hook",
-    "description": "Carrega libpvhook.so na inicialização para remover anúncios em processo sem travamentos.",
-    "use": true,
-    "compatiblePackages": {
-      "com.amazon.amazonvideo.livingroom": [
-        "6.24.13+v16.0.1.93-allAbis"
-      ]
-    }
-  },
-  {
-    "name": "Prime Video extension",
-    "description": "Integra a extensão Java do Prime Video Android TV.",
-    "use": true,
-    "compatiblePackages": {
-      "com.amazon.amazonvideo.livingroom": [
-        "6.24.13+v16.0.1.93-allAbis"
-      ]
-    }
-  },
-  {
-    "name": "Skip ads",
-    "description": "Supressão multicamadas de anúncios (SSAI, impressões e Volley).",
-    "use": true,
-    "compatiblePackages": {
-      "com.amazon.amazonvideo.livingroom": [
-        "6.24.13+v16.0.1.93-allAbis"
-      ]
-    }
-  },
-  {
-    "name": "Force highest quality",
-    "description": "Reporta todos os codecs/resoluções consultados como suportados para liberar a maior qualidade disponível (experimental).",
-    "use": false,
-    "compatiblePackages": {
-      "com.amazon.amazonvideo.livingroom": [
-        "6.24.13+v16.0.1.93-allAbis"
-      ]
-    }
-  }
-]
+  ]
+}
