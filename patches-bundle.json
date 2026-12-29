@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T01:11:39",
-  "description": "### L1 Patches v1.62\n\n- Prime Video Android TV 6.24.15 (experimental) e 6.24.13.\n- Localização em tempo de execução para mid-roll em ARM32 e ARM64.\n- Tela de intervalos de esportes ao vivo opcional na 6.24.15.\n- Force highest quality opcional nas duas versões.",
-  "download_url": "https://github.com/HeliumMarcos/L1-Patches/releases/download/v1.62.0/L1-Patches-v1.62.0.mpp",
+  "created_at": "2026-12-29T20:18:38",
+  "description": "### L1 Patches v1.63.0\n\n- Prime Video Android TV 6.24.13 com oito patches e 6.24.15 experimental com nove.\n- Auto-skip opcional para aberturas e recapitulações, com controles independentes.\n- Tela Stadium opcional na 6.24.15 e novo detector experimental de fim de intervalo. O painel clássico continua como padrão.\n- Preservados o localizador nativo do L1 em ARM32 e ARM64, o clone e Force highest quality.\n- Verificação de dependências por SHA-256 e testes automatizados.\n\nOs recursos novos ficam desligados por padrão. Testados os dois APKMs no Morphe Desktop. A reprodução e a atualização pelo Manager ainda não foram validadas em uma TV.",
+  "download_url": "https://github.com/HeliumMarcos/L1-Patches/releases/download/v1.63.0/L1-Patches-v1.63.0.mpp",
   "signature_download_url": "",
-  "version": "1.62.0"
+  "version": "1.63.0"
 }

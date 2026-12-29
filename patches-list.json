@@ -1,9 +1,63 @@
 {
-  "version": "v1.62.0",
+  "version": "v1.63.0",
   "appNames": {
     "com.amazon.amazonvideo.livingroom": "Prime Video"
   },
   "patches": [
+    {
+      "name": "Auto-skip",
+      "description": "Experimental. Skips recaps and intros for you. Choose which in its options.",
+      "use": false,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.amazon.amazonvideo.livingroom": [
+          "6.24.13+v16.0.1.93-allAbis",
+          "6.24.15+v16.0.1.422-allAbis"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Prime Video",
+          "packageName": "com.amazon.amazonvideo.livingroom",
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.24.13+v16.0.1.93-allAbis",
+              "experimental": false
+            },
+            {
+              "version": "6.24.15+v16.0.1.422-allAbis",
+              "experimental": true
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "skipIntros",
+          "title": "Skip intros",
+          "description": "Experimental. Skips a show's opening titles.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "skipRecaps",
+          "title": "Skip recaps",
+          "description": "Experimental. Skips the recap of earlier episodes.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Bundle native ad-strip hook",
       "description": "Packages libpvhook.so into the APK's native lib dir for the in-process ad strip (libignite memcpy/memmove GOT/PLT import hook).",
@@ -19,8 +73,8 @@
         {
           "name": "Prime Video",
           "packageName": "com.amazon.amazonvideo.livingroom",
-          "description": null,
-          "appIconColor": null,
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
           "formFactor": "TV",
           "targets": [
             {
@@ -51,8 +105,8 @@
         {
           "name": "Prime Video",
           "packageName": "com.amazon.amazonvideo.livingroom",
-          "description": null,
-          "appIconColor": null,
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
           "formFactor": "TV",
           "targets": [
             {
@@ -83,8 +137,8 @@
         {
           "name": "Prime Video",
           "packageName": "com.amazon.amazonvideo.livingroom",
-          "description": null,
-          "appIconColor": null,
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
           "formFactor": "TV",
           "targets": [
             {
@@ -115,8 +169,8 @@
         {
           "name": "Prime Video",
           "packageName": "com.amazon.amazonvideo.livingroom",
-          "description": null,
-          "appIconColor": null,
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
           "formFactor": "TV",
           "targets": [
             {
@@ -150,8 +204,8 @@
         {
           "name": "Prime Video",
           "packageName": "com.amazon.amazonvideo.livingroom",
-          "description": null,
-          "appIconColor": null,
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
           "formFactor": "TV",
           "targets": [
             {
@@ -182,8 +236,8 @@
         {
           "name": "Prime Video",
           "packageName": "com.amazon.amazonvideo.livingroom",
-          "description": null,
-          "appIconColor": null,
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
           "formFactor": "TV",
           "targets": [
             {
@@ -201,10 +255,11 @@
     },
     {
       "name": "Prime Video live commercial-break slate",
-      "description": "Covers LIVE sports commercial breaks (stitched into the stream, so they can't be removed) with a full-screen \"We'll Be Right Back\" slate and mutes the player until the game returns. Breaks are detected from the switch from 60 to 30 fps that the ads use. Press the D-pad on the slate to pick a style: the Prime Video slate, live scores (fetched from ESPN's public scoreboard), or blank. VOD is not affected. Experimental; turn off at runtime with a `slate_off` marker file.",
+      "description": "Covers LIVE sports commercial breaks (stitched into the stream, so they can't be removed) with a full-screen \"We'll Be Right Back\" slate and mutes the player until the game returns. Breaks are detected from the switch from 60 to 30 fps that the ads use. Press the D-pad on the slate to pick a style: the animated Prime Video stadium slate, the classic slate, live scores (fetched from ESPN's public scoreboard), or blank. VOD is not affected. Experimental; turn off at runtime with a `slate_off` marker file.",
       "use": false,
       "dependencies": [
-        "BytecodePatch"
+        "BytecodePatch",
+        "ResourcePatch"
       ],
       "compatiblePackages": {
         "com.amazon.amazonvideo.livingroom": [
@@ -215,8 +270,8 @@
         {
           "name": "Prime Video",
           "packageName": "com.amazon.amazonvideo.livingroom",
-          "description": null,
-          "appIconColor": null,
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
           "formFactor": "TV",
           "targets": [
             {
@@ -245,8 +300,8 @@
         {
           "name": "Prime Video",
           "packageName": "com.amazon.amazonvideo.livingroom",
-          "description": null,
-          "appIconColor": null,
+          "description": "Prime Video for Android TV",
+          "appIconColor": 1284607,
           "formFactor": "TV",
           "targets": [
             {
